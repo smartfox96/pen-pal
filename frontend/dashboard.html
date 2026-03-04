@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parent Dashboard — Ember Pen Pals</title>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Baloo 2', cursive;
+            background: #FFF8F0; color: #5D4037;
+            min-height: 100vh; padding: 24px;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; }
+
+        header {
+            display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+        }
+        header h1 { font-size: 28px; }
+        header .ember-mini {
+            width: 48px; height: 48px; background: #A8E6C3; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 24px;
+        }
+        header .subtitle { color: #A89F9A; font-size: 14px; margin-left: auto; }
+
+        .stats-row {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px; margin-bottom: 32px;
+        }
+        .stat-card {
+            background: white; border-radius: 20px; padding: 20px;
+            text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+        .stat-card .value { font-size: 32px; font-weight: 700; color: #FF6B6B; }
+        .stat-card .label { font-size: 13px; color: #A89F9A; }
+
+        .section { margin-bottom: 32px; }
+        .section h2 { font-size: 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+        .score-grid {
+            display: grid; grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+        }
+        .score-chip {
+            background: white; border-radius: 16px; padding: 16px;
+            text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+        .score-chip .emoji { font-size: 28px; }
+        .score-chip .score { font-size: 24px; font-weight: 700; color: #5D4037; }
+        .score-chip .dim { font-size: 12px; color: #A89F9A; text-transform: capitalize; }
+
+        /* Horizontal bar chart */
+        .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+        .bar-row { display: flex; align-items: center; gap: 10px; }
+        .bar-label { width: 100px; font-size: 14px; text-align: right; color: #5D4037; }
+        .bar-track { flex: 1; height: 24px; background: #F0ECE8; border-radius: 12px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 12px; transition: width 0.8s ease; }
+        .bar-value { width: 40px; font-size: 14px; font-weight: 600; color: #5D4037; }
+
+        .topic-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+        .topic-pill {
+            background: white; border-radius: 20px; padding: 6px 16px;
+            font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .topic-pill .count { background: #FFB5A7; color: #fff; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+
+        .highlight-card {
+            background: white; border-radius: 16px; padding: 16px 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            margin-bottom: 10px; border-left: 4px solid #4ECDC4;
+        }
+        .highlight-card .text { font-size: 15px; }
+        .highlight-card .meta { font-size: 12px; color: #A89F9A; margin-top: 4px; }
+
+        .session-card {
+            background: white; border-radius: 16px; padding: 16px 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            margin-bottom: 10px; cursor: pointer; transition: transform 0.2s;
+        }
+        .session-card:hover { transform: translateY(-2px); }
+        .session-card .header { display: flex; justify-content: space-between; align-items: center; }
+        .session-card .date { font-size: 13px; color: #A89F9A; }
+        .session-card .type-badge {
+            font-size: 11px; padding: 2px 10px; border-radius: 20px;
+            background: #E2CFEA; color: #5D4037;
+        }
+        .session-card .summary { font-size: 14px; color: #5D4037; margin-top: 6px; }
+
+        .empty-state { text-align: center; padding: 40px; color: #A89F9A; }
+
+        .loading-spinner {
+            display: flex; align-items: center; justify-content: center;
+            padding: 40px; color: #A89F9A;
+        }
+
+        @media (max-width: 600px) {
+            .score-grid { grid-template-columns: repeat(3, 1fr); }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="ember-mini">🐉</div>
+        <h1>Ember's Insights</h1>
+        <span class="subtitle" id="headerInfo">Loading...</span>
+    </header>
+
+    <div id="content">
+        <div class="loading-spinner">Loading dashboard data...</div>
+    </div>
+</div>
+
+<script>
+const API = `${location.origin}`;
+
+async function loadDashboard() {
+    const content = document.getElementById('content');
+    try {
+        const resp = await fetch(`${API}/api/overview`);
+        if (!resp.ok) throw new Error('Failed to load');
+        const data = await resp.json();
+
+        if (data.error) {
+            content.innerHTML = `<div class="empty-state"><h2>⚙️ ${data.error}</h2><p>Make sure Supabase is configured in your .env file.</p></div>`;
+            return;
+        }
+
+        document.getElementById('headerInfo').textContent = `${data.total_sessions || 0} letter exchanges`;
+
+        let html = '';
+
+        // Stats row
+        const avg = data.average_scores || {};
+        if (Object.keys(avg).length) {
+            html += `<div class="section"><h2>📊 Average Scores</h2><div class="score-grid">`;
+            const meta = [
+                { key: 'curiosity', emoji: '🔍' }, { key: 'creativity', emoji: '🎨' },
+                { key: 'empathy', emoji: '💛' }, { key: 'confidence', emoji: '💪' },
+                { key: 'humor', emoji: '😄' },
+            ];
+            meta.forEach(m => {
+                const v = avg[m.key] || 0;
+                html += `<div class="score-chip"><div class="emoji">${m.emoji}</div><div class="score">${v}</div><div class="dim">${m.key}</div></div>`;
+            });
+            html += `</div></div>`;
+
+            // Bar chart
+            html += `<div class="section"><h2>📈 Score Breakdown</h2><div class="bar-chart">`;
+            const colors = { curiosity: '#4ECDC4', creativity: '#E2CFEA', empathy: '#FFB5A7', confidence: '#B8D8E8', humor: '#FFD93D' };
+            meta.forEach(m => {
+                const v = avg[m.key] || 0;
+                html += `<div class="bar-row">
+                    <div class="bar-label">${m.emoji} ${m.key}</div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${v*10}%;background:${colors[m.key]}"></div></div>
+                    <div class="bar-value">${v}/10</div>
+                </div>`;
+            });
+            html += `</div></div>`;
+        }
+
+        // Topics
+        const topics = data.topics || {};
+        if (Object.keys(topics).length) {
+            html += `<div class="section"><h2>🏷️ Topics Explored</h2><div class="topic-pills">`;
+            const sorted = Object.entries(topics).sort((a, b) => b[1] - a[1]);
+            sorted.forEach(([topic, count]) => {
+                html += `<div class="topic-pill">${topic}<span class="count">${count}</span></div>`;
+            });
+            html += `</div></div>`;
+        }
+
+        // Highlights
+        const highlights = data.highlights || [];
+        if (highlights.length) {
+            html += `<div class="section"><h2>✨ Highlights</h2>`;
+            highlights.forEach(h => {
+                html += `<div class="highlight-card">
+                    <div class="text">${escHtml(h.text)}</div>
+                    <div class="meta">${h.mood ? h.mood + ' · ' : ''}${h.date ? new Date(h.date).toLocaleDateString() : ''}</div>
+                </div>`;
+            });
+            html += `</div>`;
+        }
+
+        // Recent sessions
+        const sessions = data.recent_sessions || [];
+        if (sessions.length) {
+            html += `<div class="section"><h2>📬 Recent Letters</h2>`;
+            sessions.forEach(s => {
+                html += `<div class="session-card" onclick="viewSession('${s.id}')">
+                    <div class="header">
+                        <strong>${s.kid_name || 'Explorer'}</strong>
+                        <span class="date">${new Date(s.started_at).toLocaleDateString()}</span>
+                    </div>
+                    ${s.reply_type ? `<span class="type-badge">${s.reply_type}</span>` : ''}
+                    ${s.summary ? `<div class="summary">${escHtml(s.summary)}</div>` : ''}
+                </div>`;
+            });
+            html += `</div>`;
+        }
+
+        if (!html) {
+            html = `<div class="empty-state"><h2>🐉 No data yet</h2><p>Start a conversation with Ember to see insights here!</p></div>`;
+        }
+
+        content.innerHTML = html;
+
+    } catch (e) {
+        content.innerHTML = `<div class="empty-state"><h2>Could not load dashboard</h2><p>${e.message}</p><p>Make sure the server is running on the same origin.</p></div>`;
+    }
+}
+
+async function viewSession(id) {
+    try {
+        const resp = await fetch(`${API}/api/sessions/${id}`);
+        const data = await resp.json();
+        if (!data.session) return;
+
+        let html = `<button onclick="loadDashboard()" style="margin-bottom:16px; padding:8px 20px; border-radius:20px; border:none; cursor:pointer; font-family:'Baloo 2',cursive; font-size:14px; background:#E8E4E1; color:#5D4037;">← Back</button>`;
+        html += `<div class="section"><h2>📬 Letter Exchange — ${new Date(data.session.started_at).toLocaleDateString()}</h2>`;
+
+        if (data.session.letter_text) {
+            html += `<div class="highlight-card" style="border-left-color:#7CC9A0;"><strong>🐉 Ember wrote:</strong><div class="text" style="margin-top:6px;">${escHtml(data.session.letter_text)}</div></div>`;
+        }
+        if (data.session.reply_transcript) {
+            html += `<div class="highlight-card" style="border-left-color:#FF6B6B;"><strong>🎤 Child said:</strong><div class="text" style="margin-top:6px;">${escHtml(data.session.reply_transcript)}</div></div>`;
+        }
+        if (data.session.reply_image_description) {
+            html += `<div class="highlight-card" style="border-left-color:#4ECDC4;"><strong>🎨 Child drew:</strong><div class="text" style="margin-top:6px;">${escHtml(data.session.reply_image_description)}</div></div>`;
+        }
+
+        if (data.observations && data.observations.length) {
+            const obs = data.observations[0];
+            html += `<div style="margin-top:16px;"><h3>Scores</h3><div class="score-grid" style="margin-top:8px;">`;
+            const meta = [{key:'curiosity_score',e:'🔍',l:'Curiosity'},{key:'creativity_score',e:'🎨',l:'Creativity'},{key:'empathy_score',e:'💛',l:'Empathy'},{key:'confidence_score',e:'💪',l:'Confidence'},{key:'humor_score',e:'😄',l:'Humor'}];
+            meta.forEach(m => {
+                html += `<div class="score-chip"><div class="emoji">${m.e}</div><div class="score">${obs[m.key]||'-'}</div><div class="dim">${m.l}</div></div>`;
+            });
+            html += `</div>`;
+            if (obs.mood) html += `<p style="margin-top:8px;">Mood: <strong>${obs.mood}</strong></p>`;
+            if (obs.highlight) html += `<p style="margin-top:4px;">💡 ${escHtml(obs.highlight)}</p>`;
+            html += `</div>`;
+        }
+
+        html += `</div>`;
+        document.getElementById('content').innerHTML = html;
+    } catch (e) {
+        alert('Could not load session: ' + e.message);
+    }
+}
+
+function escHtml(s) { return (s || '').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+loadDashboard();
+</script>
+</body>
+</html>

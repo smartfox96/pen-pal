@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Letters from Ember 🐉</title>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Baloo 2', cursive;
+            min-height: 100vh; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* ─── Gradient backgrounds ─── */
+        .screen {
+            position: fixed; inset: 0;
+            display: none; flex-direction: column;
+            align-items: center; justify-content: center;
+            transition: opacity 0.4s ease;
+            overflow: hidden;
+        }
+        .screen.active { display: flex; }
+        .bg-peach { background: linear-gradient(160deg, #FFB5A7 0%, #E2CFEA 100%); }
+        .bg-cream { background: linear-gradient(160deg, #FFF8F0 0%, #E2CFEA 100%); }
+        .bg-warm  { background: linear-gradient(160deg, #FFB5A7 0%, #B8D8E8 100%); }
+        .bg-soft  { background: linear-gradient(160deg, #FFF8F0 0%, #FFB5A7 100%); }
+        .bg-white { background: linear-gradient(160deg, #FFF8F0 0%, #FFFFFF 100%); }
+
+        /* ─── Animations ─── */
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+        @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes slideIn { from { opacity:0; transform:translateX(-20px); } to { opacity:1; transform:translateX(0); } }
+        @keyframes blink { 0%,90%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+        @keyframes breathe { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(1.03); } }
+        @keyframes waveform { 0%,100% { height: 8px; } 50% { height: 28px; } }
+        @keyframes dotBounce { 0%,80%,100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
+        @keyframes confetti { 0% { transform: translateY(0) rotate(0); opacity:1; } 100% { transform: translateY(350px) rotate(720deg); opacity:0; } }
+        @keyframes ear-perk { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(10deg); } }
+
+        /* ─── Shared UI ─── */
+        .pill-btn {
+            padding: 16px 40px; font-size: 20px; font-family: 'Baloo 2', cursive;
+            font-weight: 600; border: none; border-radius: 50px; cursor: pointer;
+            display: flex; align-items: center; gap: 10px; justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); transition: all 0.2s;
+            color: #fff; min-width: 120;
+        }
+        .pill-btn:hover { transform: scale(1.03); }
+        .pill-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .pill-btn.coral { background: #FF6B6B; }
+        .pill-btn.teal { background: #4ECDC4; }
+        .pill-btn.gray { background: #E8E4E1; color: #A89F9A; }
+
+        .circle-btn {
+            border-radius: 50%; border: none; color: #fff; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.12); transition: all 0.2s;
+        }
+        .circle-btn:hover { transform: scale(1.05); }
+
+        .speech-bubble {
+            background: rgba(255,255,255,0.85); border-radius: 20px;
+            padding: 8px 18px; font-size: 24px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            backdrop-filter: blur(4px); animation: fadeUp 0.5s ease;
+        }
+
+        .card-glass {
+            background: rgba(255,255,255,0.8); border-radius: 28px;
+            padding: 32px 28px; backdrop-filter: blur(10px);
+            box-shadow: 0 8px 40px rgba(0,0,0,0.06);
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%; padding: 14px 18px; border-radius: 16px;
+            border: 2px solid #E8E4E1; font-size: 17px;
+            font-family: 'Baloo 2', cursive; outline: none; background: #FFF8F0;
+        }
+        input:focus { border-color: #FF6B6B; }
+
+        .bounce-dots { display: flex; gap: 6px; justify-content: center; padding: 10px; }
+        .bounce-dots span {
+            width: 10px; height: 10px; border-radius: 50%; background: #FF6B6B;
+        }
+        .bounce-dots span:nth-child(1) { animation: dotBounce 1s ease infinite 0s; }
+        .bounce-dots span:nth-child(2) { animation: dotBounce 1s ease infinite 0.15s; }
+        .bounce-dots span:nth-child(3) { animation: dotBounce 1s ease infinite 0.30s; }
+
+        .progress-bar {
+            position: absolute; top: 0; left: 0; right: 0; height: 4px; background: #E8E4E1;
+        }
+        .progress-bar .fill { height: 100%; background: #FF6B6B; border-radius: 2px; transition: width 0.3s; }
+
+        .muted { color: #A89F9A; }
+        .warm-brown { color: #5D4037; }
+
+        /* ─── Setup screen ─── */
+        #setup .form-area { width: 90%; max-width: 400px; animation: fadeUp 0.5s ease; }
+        #setup label { font-size: 14px; color: #5D4037; font-weight: 600; display: block; margin-bottom: 4px; }
+        #setup .freq-row { display: flex; gap: 8px; margin: 8px 0 20px; }
+        #setup .freq-btn {
+            flex: 1; padding: 10px 6px; border-radius: 14px; border: none;
+            font-size: 13px; font-family: 'Baloo 2', cursive; cursor: pointer;
+            font-weight: 600; transition: all 0.2s;
+        }
+        #setup .freq-btn.active { background: #FF6B6B; color: #fff; }
+        #setup .freq-btn:not(.active) { background: #E8E4E1; color: #A89F9A; }
+        #setup details { display: none; }  /* API config removed — keys live in .env */
+
+        /* ─── Reply choice ─── */
+        .reply-card {
+            width: 140px; height: 140px; border-radius: 28px; border: none;
+            cursor: pointer; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 8px;
+            transition: transform 0.2s; box-shadow: 0 6px 25px rgba(0,0,0,0.15);
+        }
+        .reply-card:hover { transform: scale(1.05); }
+        .reply-card .icon { font-size: 42px; }
+        .reply-card .label { color: #fff; font-size: 18px; font-family: 'Baloo 2', cursive; font-weight: 600; }
+
+        /* ─── Drawing canvas ─── */
+        #draw .canvas-wrap {
+            background: #fff; border-radius: 24px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            padding: 4px; width: 88%; max-width: 380px;
+        }
+        #draw canvas { border-radius: 20px; width: 100%; touch-action: none; cursor: crosshair; }
+        #draw .color-bar { display: flex; gap: 12px; margin-top: 18px; align-items: center; }
+        #draw .color-dot {
+            width: 32px; height: 32px; border-radius: 50%; border: 3px solid transparent;
+            cursor: pointer; transition: all 0.2s;
+        }
+        #draw .color-dot.active { border-color: #5D4037; transform: scale(1.2); }
+
+        /* ─── Voice recorder ─── */
+        #voice .waveform { display: flex; gap: 5px; align-items: center; height: 50px; margin: 20px 0; }
+        #voice .waveform .bar {
+            width: 6px; border-radius: 3px; background: #FF6B6B;
+            transition: height 0.1s; height: 8px; opacity: 0.3;
+        }
+        #voice .waveform.active .bar { opacity: 1; }
+
+        /* ─── Celebration ─── */
+        .confetti-piece {
+            position: absolute; top: -20px; opacity: 0.9;
+            animation: confetti 2s ease forwards;
+        }
+        .score-badge {
+            background: rgba(255,255,255,0.7); border-radius: 16px;
+            padding: 8px 14px; text-align: center; min-width: 60px;
+            backdrop-filter: blur(4px);
+        }
+        .score-badge .emoji { font-size: 20px; }
+        .score-badge .val { font-size: 18px; font-weight: 700; color: #5D4037; }
+
+        /* ─── History ─── */
+        #history .history-list { max-height: 75vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; }
+        .msg-bubble {
+            max-width: 85%; border-radius: 20px; padding: 12px 18px; font-size: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .msg-bubble.ember { background: rgba(255,255,255,0.8); color: #5D4037; align-self: flex-start; border-bottom-left-radius: 6px; }
+        .msg-bubble.kid { background: #FF6B6B; color: #fff; align-self: flex-end; border-bottom-right-radius: 6px; }
+        .msg-meta { font-size: 11px; color: #A89F9A; margin-top: 4px; }
+
+        /* ─── Pen pal row ─── */
+        .penpal-row { position: absolute; bottom: 30px; display: flex; gap: 14px; }
+        .penpal-avatar {
+            width: 48px; height: 48px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .penpal-avatar.active { background: rgba(255,255,255,0.8); box-shadow: 0 0 0 3px #FF6B6B; font-size: 28px; }
+        .penpal-avatar.locked { background: rgba(200,200,200,0.4); font-size: 20px; filter: grayscale(1); opacity: 0.5; }
+        .penpal-avatar.locked span { filter: blur(2px); }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════════ SETUP SCREEN ═══════════════════ -->
+<div id="setup" class="screen bg-cream active">
+    <div class="form-area">
+        <div style="text-align:center; margin-bottom:24px;">
+            <svg id="ember-setup" viewBox="0 0 200 200" width="160" height="160" style="animation: float 3s ease infinite;"></svg>
+        </div>
+        <div class="card-glass">
+            <h2 style="color:#5D4037; font-size:24px; text-align:center; margin-bottom:4px;">Welcome!</h2>
+            <p class="muted" style="font-size:14px; text-align:center; margin-bottom:24px;">Let's set things up for your little one</p>
+
+            <label>Child's Name</label>
+            <input type="text" id="kidNameInput" placeholder="What should Ember call them?" style="margin-bottom:16px;" />
+
+            <label>Letter Frequency</label>
+            <div class="freq-row">
+                <button class="freq-btn active" data-hours="24">Every morning</button>
+                <button class="freq-btn" data-hours="48">Every other day</button>
+                <button class="freq-btn" data-hours="84">Twice a week</button>
+            </div>
+
+            <button class="pill-btn coral" id="goBtn" style="width:100%;" onclick="handleSetup()">
+                <span>✓</span> Let's Go!
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════ HOME SCREEN ═══════════════════ -->
+<div id="home" class="screen bg-warm">
+    <div style="position:absolute; top:20px; left:20px; right:20px; display:flex; justify-content:space-between;">
+        <button class="circle-btn" style="width:40px;height:40px;background:rgba(255,255,255,0.5);color:#A89F9A;font-size:16px;" onclick="resetApp()">⚙</button>
+        <button class="circle-btn" style="width:40px;height:40px;background:rgba(255,255,255,0.5);color:#A89F9A;font-size:16px;" onclick="showScreen('history')">📜</button>
+    </div>
+    <div style="animation: fadeUp 0.5s ease; text-align:center;">
+        <svg id="ember-home" viewBox="0 0 200 200" width="280" height="280" style="animation: wiggle 0.5s ease infinite;"></svg>
+    </div>
+    <div class="speech-bubble" style="margin-top:-10px; margin-bottom:24px;">👋 💌</div>
+    <button class="pill-btn coral" onclick="handleGenerateLetter()" id="listenBtn" style="animation: fadeUp 0.7s ease;">
+        <span>▶</span> Listen
+    </button>
+    <p id="homeError" style="color:#E85D5D; font-size:14px; margin-top:16px; display:none;"></p>
+    <div class="penpal-row" style="animation: fadeUp 1s ease;">
+        <div class="penpal-avatar active">🐉</div>
+        <div class="penpal-avatar locked"><span>☁️</span></div>
+        <div class="penpal-avatar locked"><span>🤖</span></div>
+        <div class="penpal-avatar locked"><span>🧙</span></div>
+    </div>
+</div>
+
+<!-- ═══════════════════ LOADING SCREEN ═══════════════════ -->
+<div id="loading" class="screen bg-peach">
+    <svg id="ember-loading" viewBox="0 0 200 200" width="220" height="220" style="animation: float 3s ease infinite;"></svg>
+    <div class="bounce-dots"><span></span><span></span><span></span></div>
+    <p id="loadingMsg" class="warm-brown" style="font-size:18px; margin-top:16px; animation: fadeUp 0.5s ease;">Ember is writing...</p>
+</div>
+
+<!-- ═══════════════════ LISTENING SCREEN ═══════════════════ -->
+<div id="listening" class="screen bg-soft">
+    <div class="progress-bar"><div class="fill" id="audioProgress" style="width:0%"></div></div>
+    <div style="animation: fadeUp 0.4s ease;">
+        <svg id="ember-listen" viewBox="0 0 200 200" width="300" height="300" style="animation: float 3s ease infinite;"></svg>
+    </div>
+    <div class="bounce-dots" id="listeningDots" style="display:none;"><span></span><span></span><span></span></div>
+    <p id="listenStatus" class="warm-brown" style="font-size:17px; animation: fadeUp 0.5s ease; margin-bottom:10px; display:none;"></p>
+    <div id="listenControls" style="display:flex; gap:20px; margin-top:16px; animation: fadeUp 0.6s ease;">
+        <button class="circle-btn" id="playBtn" style="width:72px;height:72px;background:#FF6B6B;font-size:28px;" onclick="playAudio()">▶</button>
+    </div>
+</div>
+
+<!-- ═══════════════════ REPLY CHOICE ═══════════════════ -->
+<div id="reply" class="screen bg-peach">
+    <div style="animation: fadeUp 0.4s ease;">
+        <svg id="ember-reply" viewBox="0 0 200 200" width="240" height="240" style="animation: float 3s ease infinite;"></svg>
+    </div>
+    <div class="speech-bubble" style="margin-top:-5px; margin-bottom:30px;">🤔💬</div>
+    <div style="display:flex; gap:20px; animation: fadeUp 0.6s ease;">
+        <button class="reply-card" style="background:#FF6B6B;" onclick="showScreen('voice')">
+            <span class="icon">🎤</span><span class="label">Talk</span>
+        </button>
+        <button class="reply-card" style="background:#4ECDC4;" onclick="showScreen('draw')">
+            <span class="icon">🎨</span><span class="label">Draw</span>
+        </button>
+    </div>
+</div>
+
+<!-- ═══════════════════ VOICE RECORD ═══════════════════ -->
+<div id="voice" class="screen bg-peach">
+    <div style="animation: fadeUp 0.4s ease;">
+        <svg id="ember-voice" viewBox="0 0 200 200" width="240" height="240" style="animation: float 3s ease infinite;"></svg>
+    </div>
+    <div class="waveform" id="waveform">
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        <div class="bar"></div><div class="bar"></div>
+    </div>
+    <div style="display:flex; gap:20px; align-items:center; animation: fadeUp 0.6s ease;">
+        <button class="circle-btn" id="reRecordBtn" style="width:48px;height:48px;background:#E8E4E1;color:#A89F9A;font-size:18px;display:none;" onclick="resetRecording()">↺</button>
+        <button class="circle-btn" id="recordBtn" style="width:80px;height:80px;background:#FF6B6B;font-size:28px;" onclick="toggleRecord()">🎤</button>
+        <button class="circle-btn" id="sendVoiceBtn" style="width:56px;height:56px;background:#4ECDC4;font-size:22px;display:none;" onclick="sendVoiceReply()">➤</button>
+    </div>
+    <p id="voiceHint" class="muted" style="margin-top:16px; font-size:16px;">Tap to talk to Ember</p>
+    <button class="circle-btn" style="position:absolute;bottom:40px;left:20px;width:44px;height:44px;background:rgba(255,255,255,0.6);color:#A89F9A;font-size:18px;" onclick="showScreen('reply')">←</button>
+</div>
+
+<!-- ═══════════════════ DRAWING ═══════════════════ -->
+<div id="draw" class="screen bg-white">
+    <div style="position:relative; margin-bottom:-30px; z-index:2; overflow:hidden; height:70px;">
+        <svg id="ember-draw" viewBox="0 0 200 200" width="140" height="140" style="margin-top:-70px; animation: wiggle 0.5s ease infinite;"></svg>
+    </div>
+    <div class="canvas-wrap" style="animation: fadeUp 0.5s ease;">
+        <canvas id="drawCanvas" width="372" height="340"></canvas>
+    </div>
+    <div class="color-bar" style="animation: fadeUp 0.6s ease;" id="colorBar"></div>
+    <div style="display:flex; gap:16px; margin-top:24px; animation: fadeUp 0.7s ease;">
+        <button class="circle-btn" style="width:48px;height:48px;background:#E8E4E1;color:#A89F9A;font-size:18px;" onclick="showScreen('reply')">←</button>
+        <button class="circle-btn" id="sendDrawBtn" style="width:56px;height:56px;background:#E8E4E1;font-size:22px;" onclick="sendDrawingReply()">➤</button>
+    </div>
+</div>
+
+<!-- ═══════════════════ CELEBRATION ═══════════════════ -->
+<div id="celebration" class="screen bg-soft">
+    <div id="confettiContainer"></div>
+    <div style="animation: fadeUp 0.3s ease; z-index:2;">
+        <svg id="ember-celebrate" viewBox="0 0 200 200" width="280" height="280" style="animation: wiggle 0.5s ease infinite;"></svg>
+    </div>
+    <p class="warm-brown" style="font-size:22px; font-weight:700; margin-top:10px; animation: fadeUp 0.5s ease; z-index:2;">Ember loved that!</p>
+    <div id="scoreBadges" style="display:flex; gap:12px; margin-top:20px; flex-wrap:wrap; justify-content:center; animation: fadeUp 0.7s ease; z-index:2;"></div>
+    <button class="pill-btn coral" style="margin-top:28px; animation: fadeUp 0.9s ease; z-index:2;" onclick="backToHome()">
+        <span>📬</span> Back to Mailbox
+    </button>
+</div>
+
+<!-- ═══════════════════ HISTORY ═══════════════════ -->
+<div id="history" class="screen bg-cream" style="justify-content:flex-start; padding-top:20px;">
+    <div style="width:90%; max-width:400px;">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
+            <button class="circle-btn" style="width:40px;height:40px;background:rgba(255,255,255,0.6);color:#A89F9A;font-size:18px;" onclick="showScreen('home')">←</button>
+            <h2 class="warm-brown" style="font-size:22px;">Letters with Ember</h2>
+        </div>
+        <div id="historyList" class="history-list"></div>
+    </div>
+</div>
+
+<script>
+/* ═══════════════════ STATE ═══════════════════ */
+const API = `${location.origin}`;
+let kidName = "", frequency = 24, sessionId = null;
+let letterText = "", audioBlob = null, audioUrl = null;
+let isPlaying = false, isRecording = false;
+let mediaRecorder = null, audioChunks = [], recordedBlob = null;
+let audioEl = null, hasDrawn = false;
+let drawColor = "#000000", lastPos = null, isDrawing = false;
+
+const COLORS_DRAW = ["#000000", "#FF6B6B", "#4ECDC4", "#FFD93D", "#6C5CE7", "#A8E6C3"];
+const SCORE_META = [
+    { key: "curiosity", emoji: "🔍" },
+    { key: "creativity", emoji: "🎨" },
+    { key: "empathy", emoji: "💛" },
+    { key: "confidence", emoji: "💪" },
+    { key: "humor", emoji: "😄" },
+];
+
+/* ═══════════════════ EMBER SVG ═══════════════════ */
+function renderEmber(svgEl, expression = "happy") {
+    const eyes = {
+        happy: { ly:0, ry:0, ps:1, lidH:0 },
+        nervous: { ly:2, ry:-2, ps:0.85, lidH:4 },
+        listening: { ly:0, ry:0, ps:1.15, lidH:0 },
+        excited: { ly:-2, ry:-2, ps:1.2, lidH:0 },
+        sleeping: { ly:0, ry:0, ps:0, lidH:14 },
+        hopeful: { ly:-3, ry:-3, ps:1.1, lidH:0 },
+        thinking: { ly:4, ry:4, ps:0.9, lidH:2 },
+    };
+    const e = eyes[expression] || eyes.happy;
+    const mouth = {
+        happy: "M 85 120 Q 100 135 115 120", nervous: "M 88 122 Q 100 118 112 122",
+        listening: "M 90 120 Q 100 128 110 120", excited: "M 82 118 Q 100 140 118 118",
+        sleeping: "M 90 122 Q 100 126 110 122", hopeful: "M 87 119 Q 100 132 113 119",
+        thinking: "M 92 122 Q 100 120 108 118",
+    };
+    const earAnim = expression === "listening" ? `animation: ear-perk 1s ease infinite` : "";
+    const wingAnim = expression === "excited" ? `animation: pulse 0.4s ease infinite` : "";
+
+    svgEl.innerHTML = `
+        <ellipse cx="100" cy="120" rx="52" ry="48" fill="#7CC9A0"/>
+        <ellipse cx="100" cy="125" rx="40" ry="32" fill="#A8E6C3"/>
+        <polygon points="72,72 65,48 80,70" fill="#F4C97E"/>
+        <polygon points="128,72 135,48 120,70" fill="#F4C97E"/>
+        <ellipse cx="100" cy="85" rx="40" ry="34" fill="#7CC9A0"/>
+        <ellipse cx="62" cy="72" rx="10" ry="7" fill="#7CC9A0" style="transform-origin:62px 72px;${earAnim}"/>
+        <ellipse cx="138" cy="72" rx="10" ry="7" fill="#7CC9A0" style="transform-origin:138px 72px;${earAnim}"/>
+        <g style="animation: blink 4s ease infinite;">
+            <ellipse cx="84" cy="${85+e.ly}" rx="${9*e.ps}" ry="${9*e.ps}" fill="white"/>
+            <ellipse cx="116" cy="${85+e.ry}" rx="${9*e.ps}" ry="${9*e.ps}" fill="white"/>
+            ${e.ps > 0 ? `
+                <circle cx="${85+(expression==='thinking'?3:0)}" cy="${85+e.ly}" r="${5*e.ps}" fill="#3D2914"/>
+                <circle cx="${117+(expression==='thinking'?3:0)}" cy="${85+e.ry}" r="${5*e.ps}" fill="#3D2914"/>
+                <circle cx="83" cy="${83+e.ly}" r="2" fill="white"/>
+                <circle cx="115" cy="${83+e.ry}" r="2" fill="white"/>
+            ` : ""}
+        </g>
+        ${e.lidH > 0 ? `
+            <rect x="73" y="${78+e.ly}" width="22" height="${e.lidH}" rx="3" fill="#5BA87C"/>
+            <rect x="105" y="${78+e.ry}" width="22" height="${e.lidH}" rx="3" fill="#5BA87C"/>
+        ` : ""}
+        <ellipse cx="96" cy="100" rx="2.5" ry="2" fill="#5BA87C"/>
+        <ellipse cx="104" cy="100" rx="2.5" ry="2" fill="#5BA87C"/>
+        <path d="${mouth[expression]||mouth.happy}" fill="none" stroke="#3D2914" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="70" cy="100" rx="8" ry="5" fill="#FFB5A7" opacity="0.4"/>
+        <ellipse cx="130" cy="100" rx="8" ry="5" fill="#FFB5A7" opacity="0.4"/>
+        <path d="M 50 110 Q 28 90 40 70 Q 50 85 52 105" fill="#5BA87C" opacity="0.7" style="${wingAnim}"/>
+        <path d="M 150 110 Q 172 90 160 70 Q 150 85 148 105" fill="#5BA87C" opacity="0.7" style="${wingAnim}"/>
+        <ellipse cx="58" cy="130" rx="10" ry="7" fill="#7CC9A0" ${expression==="excited"?'style="transform:rotate(-20deg);transform-origin:58px 130px"':''}/>
+        <ellipse cx="142" cy="130" rx="10" ry="7" fill="#7CC9A0" ${expression==="excited"?'style="transform:rotate(20deg);transform-origin:142px 130px"':''}/>
+        <ellipse cx="82" cy="164" rx="12" ry="6" fill="#5BA87C"/>
+        <ellipse cx="118" cy="164" rx="12" ry="6" fill="#5BA87C"/>
+        <path d="M 145 150 Q 170 155 175 140 Q 178 130 172 128" fill="none" stroke="#7CC9A0" stroke-width="6" stroke-linecap="round"/>
+        ${expression === "excited" ? `
+            <text x="45" y="60" font-size="14" style="animation:pulse 0.6s ease infinite">✨</text>
+            <text x="145" y="55" font-size="12" style="animation:pulse 0.6s ease infinite 0.3s">✨</text>
+        ` : ""}
+        ${expression === "sleeping" ? `
+            <text x="120" y="70" font-size="14" fill="#A89F9A" style="animation:float 2s ease infinite">z</text>
+            <text x="135" y="55" font-size="18" fill="#A89F9A" style="animation:float 2s ease infinite 0.5s">z</text>
+            <text x="148" y="38" font-size="22" fill="#A89F9A" style="animation:float 2s ease infinite 1s">Z</text>
+        ` : ""}
+    `;
+}
+
+/* ═══════════════════ SCREEN MANAGEMENT ═══════════════════ */
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+
+    // Render Ember expressions per screen
+    const expressions = { setup:"happy", home:"excited", loading:"thinking", listening:"happy",
+        reply:"hopeful", voice:"listening", draw:"excited", celebration:"excited", history:"happy" };
+    const emberEl = document.querySelector(`#${id} svg[id^="ember"]`);
+    if (emberEl) renderEmber(emberEl, expressions[id] || "happy");
+}
+
+/* ═══════════════════ SETUP ═══════════════════ */
+// Frequency buttons
+document.querySelectorAll('.freq-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.freq-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        frequency = parseInt(btn.dataset.hours);
+    });
+});
+
+async function handleSetup() {
+    kidName = document.getElementById('kidNameInput').value.trim();
+    if (!kidName) return;
+
+    const form = new FormData();
+    form.append('kid_name', kidName);
+    form.append('frequency', frequency);
+
+    try {
+        const resp = await fetch(`${API}/api/setup`, { method: 'POST', body: form });
+        if (!resp.ok) throw new Error('Setup failed');
+        showScreen('home');
+    } catch (e) {
+        // If server is down, still proceed (for demo)
+        showScreen('home');
+    }
+}
+
+/* ═══════════════════ LETTER GENERATION ═══════════════════ */
+async function handleGenerateLetter() {
+    showScreen('loading');
+    document.getElementById('loadingMsg').textContent = "Ember is writing...";
+    renderEmber(document.getElementById('ember-loading'), 'thinking');
+
+    try {
+        const form = new FormData();
+        form.append('kid_name', kidName);
+        const resp = await fetch(`${API}/api/letter`, { method: 'POST', body: form });
+        if (!resp.ok) throw new Error('Letter generation failed');
+        const data = await resp.json();
+        letterText = data.letter;
+        sessionId = data.session_id;
+
+        // Generate TTS
+        document.getElementById('loadingMsg').textContent = "Ember is getting ready to talk...";
+        try {
+            const ttsForm = new FormData();
+            ttsForm.append('text', letterText);
+            const ttsResp = await fetch(`${API}/api/tts`, { method: 'POST', body: ttsForm });
+            if (ttsResp.ok) {
+                audioBlob = await ttsResp.blob();
+                audioUrl = URL.createObjectURL(audioBlob);
+            }
+        } catch (e) {
+            console.warn("TTS failed, will use browser TTS", e);
+            audioUrl = null;
+        }
+
+        showListeningScreen();
+    } catch (e) {
+        showScreen('home');
+        const err = document.getElementById('homeError');
+        err.textContent = `Something went wrong: ${e.message}`;
+        err.style.display = 'block';
+    }
+}
+
+function showListeningScreen() {
+    showScreen('listening');
+    renderEmber(document.getElementById('ember-listen'), 'happy');
+    document.getElementById('audioProgress').style.width = '0%';
+    document.getElementById('listeningDots').style.display = 'none';
+    document.getElementById('listenStatus').style.display = 'none';
+
+    const controls = document.getElementById('listenControls');
+    controls.innerHTML = `<button class="circle-btn" style="width:72px;height:72px;background:#FF6B6B;font-size:28px;" onclick="playAudio()">▶</button>`;
+}
+
+function playAudio() {
+    // Resume if paused (same audio, just continue)
+    if (audioEl && audioEl.paused && audioEl.currentTime > 0) {
+        audioEl.play();
+        isPlaying = true;
+        renderEmber(document.getElementById('ember-listen'), 'nervous');
+        document.getElementById('listeningDots').style.display = 'flex';
+        document.getElementById('listenControls').innerHTML = `<button class="circle-btn" style="width:72px;height:72px;background:#FF6B6B;font-size:24px;" onclick="pauseAudio()">⏸</button>`;
+        return;
+    }
+
+    if (audioUrl) {
+        // Only create new Audio if we don't have one yet or we're replaying from start
+        if (!audioEl || audioEl.ended) {
+            audioEl = new Audio(audioUrl);
+            audioEl.ontimeupdate = () => {
+                if (audioEl.duration) {
+                    document.getElementById('audioProgress').style.width = (audioEl.currentTime/audioEl.duration*100)+'%';
+                }
+            };
+            audioEl.onended = () => {
+                isPlaying = false;
+                renderEmber(document.getElementById('ember-listen'), 'happy');
+                document.getElementById('listeningDots').style.display = 'none';
+                document.getElementById('audioProgress').style.width = '100%';
+                document.getElementById('listenStatus').textContent = "Ember finished talking!";
+                document.getElementById('listenStatus').style.display = 'block';
+                document.getElementById('listenControls').innerHTML = `
+                    <button class="circle-btn" style="width:52px;height:52px;background:#E8E4E1;color:#A89F9A;font-size:18px;" onclick="replayAudio()">↺</button>
+                    <button class="pill-btn coral" onclick="showScreen('reply')"><span>💬</span> Reply</button>
+                `;
+            };
+        }
+        audioEl.play();
+        isPlaying = true;
+        renderEmber(document.getElementById('ember-listen'), 'nervous');
+        document.getElementById('listeningDots').style.display = 'flex';
+        document.getElementById('listenControls').innerHTML = `<button class="circle-btn" style="width:72px;height:72px;background:#FF6B6B;font-size:24px;" onclick="pauseAudio()">⏸</button>`;
+    } else {
+        // Browser TTS fallback
+        const utterance = new SpeechSynthesisUtterance(letterText);
+        utterance.rate = 0.9; utterance.pitch = 1.3;
+        isPlaying = true;
+        renderEmber(document.getElementById('ember-listen'), 'nervous');
+        document.getElementById('listeningDots').style.display = 'flex';
+        document.getElementById('listenControls').innerHTML = `<button class="circle-btn" style="width:72px;height:72px;background:#FF6B6B;font-size:24px;" onclick="pauseAudio()">⏸</button>`;
+        utterance.onend = () => {
+            isPlaying = false;
+            renderEmber(document.getElementById('ember-listen'), 'happy');
+            document.getElementById('listeningDots').style.display = 'none';
+            document.getElementById('listenStatus').textContent = "Ember finished talking!";
+            document.getElementById('listenStatus').style.display = 'block';
+            document.getElementById('listenControls').innerHTML = `
+                <button class="circle-btn" style="width:52px;height:52px;background:#E8E4E1;color:#A89F9A;font-size:18px;" onclick="replayAudio()">↺</button>
+                <button class="pill-btn coral" onclick="showScreen('reply')"><span>💬</span> Reply</button>
+            `;
+        };
+        speechSynthesis.speak(utterance);
+    }
+}
+
+function pauseAudio() {
+    if (audioEl) audioEl.pause();
+    speechSynthesis.pause();
+    isPlaying = false;
+    renderEmber(document.getElementById('ember-listen'), 'happy');
+    document.getElementById('listeningDots').style.display = 'none';
+    // Show PLAY button (which will resume from current position via playAudio's resume logic)
+    document.getElementById('listenControls').innerHTML = `<button class="circle-btn" style="width:72px;height:72px;background:#FF6B6B;font-size:28px;" onclick="playAudio()">▶</button>`;
+}
+
+function replayAudio() {
+    // Reset audio to start
+    if (audioEl) {
+        audioEl.currentTime = 0;
+    }
+    document.getElementById('audioProgress').style.width = '0%';
+    document.getElementById('listenStatus').style.display = 'none';
+    playAudio();
+}
+
+/* ═══════════════════ VOICE RECORDING ═══════════════════ */
+async function toggleRecord() {
+    if (!isRecording) {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            audioChunks = [];
+            mediaRecorder = new MediaRecorder(stream, { mimeType: getMimeType() });
+            mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+            mediaRecorder.onstop = () => {
+                recordedBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+                stream.getTracks().forEach(t => t.stop());
+                document.getElementById('reRecordBtn').style.display = 'flex';
+                document.getElementById('sendVoiceBtn').style.display = 'flex';
+                document.getElementById('recordBtn').innerHTML = '🎤';
+                document.getElementById('recordBtn').style.background = '#FF6B6B';
+                document.getElementById('recordBtn').style.animation = 'none';
+                document.getElementById('voiceHint').textContent = 'Send your message or re-record';
+                document.getElementById('waveform').classList.remove('active');
+                renderEmber(document.getElementById('ember-voice'), 'hopeful');
+            };
+            mediaRecorder.start();
+            isRecording = true;
+            document.getElementById('recordBtn').innerHTML = '⏸';
+            document.getElementById('recordBtn').style.animation = 'pulse 1s ease infinite';
+            document.getElementById('reRecordBtn').style.display = 'none';
+            document.getElementById('sendVoiceBtn').style.display = 'none';
+            document.getElementById('voiceHint').textContent = 'Tap when done talking';
+            document.getElementById('waveform').classList.add('active');
+            // Animate waveform bars
+            document.querySelectorAll('#waveform .bar').forEach((bar, i) => {
+                bar.style.animation = `waveform 0.6s ease infinite ${i * 0.12}s`;
+            });
+            renderEmber(document.getElementById('ember-voice'), 'listening');
+        } catch (err) {
+            alert("Microphone access needed to talk to Ember!");
+        }
+    } else {
+        if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+        isRecording = false;
+        document.querySelectorAll('#waveform .bar').forEach(bar => { bar.style.animation = 'none'; });
+    }
+}
+
+function resetRecording() {
+    recordedBlob = null;
+    document.getElementById('reRecordBtn').style.display = 'none';
+    document.getElementById('sendVoiceBtn').style.display = 'none';
+    document.getElementById('voiceHint').textContent = 'Tap to talk to Ember';
+    renderEmber(document.getElementById('ember-voice'), 'listening');
+}
+
+async function sendVoiceReply() {
+    if (!recordedBlob) return;
+    showScreen('loading');
+    document.getElementById('loadingMsg').textContent = "Ember is reading your message...";
+    renderEmber(document.getElementById('ember-loading'), 'thinking');
+
+    try {
+        const form = new FormData();
+        form.append('kid_name', kidName);
+        form.append('session_id', sessionId || '');
+        form.append('audio', recordedBlob, 'recording.webm');
+        const resp = await fetch(`${API}/api/reply/voice`, { method: 'POST', body: form });
+        if (!resp.ok) throw new Error('Voice reply failed');
+        const data = await resp.json();
+        showCelebration(data.scores);
+    } catch (e) {
+        showScreen('reply');
+        alert(`Error: ${e.message}`);
+    }
+}
+
+function getMimeType() {
+    if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) return "audio/webm;codecs=opus";
+    if (MediaRecorder.isTypeSupported("audio/webm")) return "audio/webm";
+    if (MediaRecorder.isTypeSupported("audio/mp4")) return "audio/mp4";
+    return "";
+}
+
+/* ═══════════════════ DRAWING CANVAS ═══════════════════ */
+function initCanvas() {
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    const colorBar = document.getElementById('colorBar');
+
+    // Color dots
+    colorBar.innerHTML = '';
+    COLORS_DRAW.forEach(c => {
+        const dot = document.createElement('button');
+        dot.className = `color-dot ${c === drawColor ? 'active' : ''}`;
+        dot.style.background = c;
+        dot.onclick = () => {
+            drawColor = c;
+            document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+            dot.classList.add('active');
+        };
+        colorBar.appendChild(dot);
+    });
+    // Clear button
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'color-dot';
+    clearBtn.style.background = '#E8E4E1';
+    clearBtn.style.fontSize = '14px';
+    clearBtn.style.color = '#A89F9A';
+    clearBtn.style.display = 'flex';
+    clearBtn.style.alignItems = 'center';
+    clearBtn.style.justifyContent = 'center';
+    clearBtn.textContent = '✕';
+    clearBtn.onclick = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); hasDrawn = false; updateSendDrawBtn(); };
+    colorBar.appendChild(clearBtn);
+
+    function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return { x: (t.clientX - rect.left) * (canvas.width / rect.width), y: (t.clientY - rect.top) * (canvas.height / rect.height) };
+    }
+
+    function startDraw(e) { e.preventDefault(); isDrawing = true; lastPos = getPos(e); hasDrawn = true; updateSendDrawBtn(); }
+    function draw(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(lastPos.x, lastPos.y);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.strokeStyle = drawColor;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        lastPos = pos;
+    }
+    function stopDraw() { isDrawing = false; lastPos = null; }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDraw);
+    canvas.addEventListener('mouseleave', stopDraw);
+    canvas.addEventListener('touchstart', startDraw);
+    canvas.addEventListener('touchmove', draw);
+    canvas.addEventListener('touchend', stopDraw);
+}
+
+function updateSendDrawBtn() {
+    document.getElementById('sendDrawBtn').style.background = hasDrawn ? '#4ECDC4' : '#E8E4E1';
+}
+
+async function sendDrawingReply() {
+    if (!hasDrawn) return;
+    showScreen('loading');
+    document.getElementById('loadingMsg').textContent = "Ember is looking at your drawing...";
+    renderEmber(document.getElementById('ember-loading'), 'thinking');
+
+    try {
+        const canvas = document.getElementById('drawCanvas');
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const form = new FormData();
+        form.append('kid_name', kidName);
+        form.append('session_id', sessionId || '');
+        form.append('image', blob, 'drawing.png');
+        const resp = await fetch(`${API}/api/reply/drawing`, { method: 'POST', body: form });
+        if (!resp.ok) throw new Error('Drawing reply failed');
+        const data = await resp.json();
+        showCelebration(data.scores);
+    } catch (e) {
+        showScreen('reply');
+        alert(`Error: ${e.message}`);
+    }
+}
+
+/* ═══════════════════ CELEBRATION ═══════════════════ */
+function showCelebration(scores) {
+    showScreen('celebration');
+
+    // Confetti
+    const container = document.getElementById('confettiContainer');
+    container.innerHTML = '';
+    const confettiColors = ['#FF6B6B', '#4ECDC4', '#E2CFEA', '#FFB5A7', '#FFD93D'];
+    for (let i = 0; i < 10; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = (10 + Math.random() * 80) + '%';
+        piece.style.background = confettiColors[i % confettiColors.length];
+        piece.style.width = piece.style.height = (8 + Math.random() * 10) + 'px';
+        piece.style.borderRadius = i % 3 === 0 ? '50%' : i % 3 === 1 ? '2px' : '30%';
+        piece.style.animationDelay = (Math.random() * 0.5) + 's';
+        piece.style.animationDuration = (1.5 + Math.random()) + 's';
+        container.appendChild(piece);
+    }
+
+    // Score badges
+    const badges = document.getElementById('scoreBadges');
+    badges.innerHTML = '';
+    if (scores) {
+        SCORE_META.forEach((m, i) => {
+            const val = scores[m.key] || 5;
+            const badge = document.createElement('div');
+            badge.className = 'score-badge';
+            badge.style.animation = `slideIn 0.5s ease ${i * 0.1}s both`;
+            badge.innerHTML = `<div class="emoji">${m.emoji}</div><div class="val">${val}/10</div>`;
+            badges.appendChild(badge);
+        });
+    }
+}
+
+/* ═══════════════════ HISTORY ═══════════════════ */
+async function loadHistory() {
+    const list = document.getElementById('historyList');
+    try {
+        const resp = await fetch(`${API}/api/history/${encodeURIComponent(kidName)}`);
+        if (!resp.ok) throw new Error();
+        const data = await resp.json();
+        if (!data.history || data.history.length === 0) {
+            list.innerHTML = '<p class="muted" style="text-align:center;margin-top:40px;">No letters yet — go talk to Ember!</p>';
+            return;
+        }
+        list.innerHTML = '';
+        data.history.forEach((msg, i) => {
+            const div = document.createElement('div');
+            div.style.animation = `slideIn 0.3s ease ${i * 0.05}s both`;
+            div.innerHTML = `
+                <div class="msg-bubble ${msg.role}">${escHtml(msg.content)}</div>
+                <div class="msg-meta" style="text-align:${msg.role==='ember'?'left':'right'}">
+                    ${msg.role==='ember'?'🐉 Ember':`💬 ${kidName}`}
+                    ${msg.created_at ? ' · ' + new Date(msg.created_at).toLocaleDateString() : ''}
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    } catch {
+        list.innerHTML = '<p class="muted" style="text-align:center;margin-top:40px;">No letters yet — go talk to Ember!</p>';
+    }
+}
+
+/* ═══════════════════ NAVIGATION ═══════════════════ */
+function backToHome() {
+    sessionId = null;
+    letterText = "";
+    // Properly destroy audio element so next letter creates a fresh one
+    if (audioEl) {
+        audioEl.pause();
+        audioEl.src = "";
+        audioEl = null;
+    }
+    if (audioUrl) {
+        URL.revokeObjectURL(audioUrl);
+        audioUrl = null;
+    }
+    audioBlob = null;
+    hasDrawn = false;
+    recordedBlob = null;
+    speechSynthesis.cancel();
+    // Clear canvas
+    const canvas = document.getElementById('drawCanvas');
+    if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    showScreen('home');
+}
+
+function resetApp() {
+    kidName = ""; sessionId = null;
+    showScreen('setup');
+}
+
+function escHtml(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// Override showScreen to hook into history loading and canvas init
+const _origShowScreen = showScreen;
+showScreen = function(id) {
+    _origShowScreen(id);
+    if (id === 'history') loadHistory();
+    if (id === 'draw') { initCanvas(); hasDrawn = false; updateSendDrawBtn(); }
+};
+
+/* ═══════════════════ INIT ═══════════════════ */
+renderEmber(document.getElementById('ember-setup'), 'happy');
+document.getElementById('kidNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') handleSetup(); });
+</script>
+</body>
+</html>
